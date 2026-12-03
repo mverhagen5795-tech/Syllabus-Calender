@@ -25,13 +25,13 @@
 <!-- Only fill this in for a risk above the cutoff that is assigned to you.
      An owner is a person's name, never "the team." -->
 
-**Risk ID:**
+**Risk ID: 04**
 
-- **Response:** <!-- Avoid, Transfer, Mitigate, Accept, or Escalate -->
-- **Mitigation (what I do now):**
-- **Monitoring (the trigger I watch):**
-- **Management (contingency plan if it happens):**
-- **Status:** <!-- Open, Watching, Closed, or Became an issue -->
+- **Response:** Mitigate
+- **Mitigation (what I do now):** Before the scanner is merged, I write a small set of tests for the existing add-exam flow (adding an exam, saving it, and creating the Google Calendar event), so there is a baseline to check against. I also run these tests on every PR that touches the exam or Calendar code.
+- **Monitoring (the trigger I watch):** Any of these tests failing after a PR, or a manual check of adding an exam failing after a merge. I check after every PR to main and once more before Dec 10.
+- **Management (contingency if it happens):** Revert the PR that caused the failure, reproduce the problem on a separate branch, fix it there, and re-merge only after the tests pass. If the fix takes more than a day, I raise it with the team and cut the least important scanner feature (such as editing titles in the review list) rather than ship a broken add-exam flow.
+- **Status:** Open
 
 ---
 
