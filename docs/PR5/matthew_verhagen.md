@@ -25,13 +25,13 @@
 <!-- Only fill this in for a risk above the cutoff that is assigned to you.
      An owner is a person's name, never "the team." -->
 
-**Risk ID:**
+**Risk ID:** R-02
 
-- **Response:** <!-- Avoid, Transfer, Mitigate, Accept, or Escalate -->
-- **Mitigation (what I do now):**
-- **Monitoring (the trigger I watch):**
-- **Management (contingency plan if it happens):**
-- **Status:** <!-- Open, Watching, Closed, or Became an issue -->
+- **Response:** Mitigate
+- **Mitigation (what I do now):** Test the scanner with different syllabuses containing different sections like assigments, projects, and exams, and check the exam list after
+- **Monitoring (the trigger I watch):** The scanner places an assignment or project date in the exam review list
+- **Management (contingency plan if it happens):** Remove the incorrect scan, adjust the scanners keywords accordingly and retest the syllabus
+- **Status:** Open
 
 ---
 
