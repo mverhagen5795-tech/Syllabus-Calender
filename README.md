@@ -7,6 +7,13 @@
 - Ubaydulla Noorullah
 - Deandre Chandler
 
+## New Team Members
+
+- Finja Bruenen
+- Poulina Reipolska
+- Tarran Thomas
+- Matthew Verhagen
+
 ## Project Description 
 
 SyllabusFlow is a web application designed to help students organize important academic events from their course syllabi. The application uses artificial intelligence to search for events such as exams, quizzes, and class meetings in order to organize them into a calendar. SyllabusFlow will allow students to add important school dates to Google Calendar and create custom reminders. 
@@ -46,16 +53,23 @@ Acceptance Criterion: When a valid syllabus is uploaded into the web application
 ├── app.py
 ├── requirements.txt
 ├── src/
+│   ├── calendar_service.py
+│   ├── create_exam_timer.py
+│   ├── display_exam_times.py
 │   ├── exam.py
 │   ├── exam_database.py
-│   └── google_calendar_service.py
+│   ├── google_calendar_service.py
+│   ├── notification_service.py
+│   ├── reminder.py
+│   ├── test_duplicates.py
+│   └── test_stale_link.py
 ├── frontend/
 │   ├── index.html
 │   └── script.js
-├── credentials.json       # local only; do not commit
-├── token.json             # generated after OAuth; do not commit
-└── events.db              # generated SQLite database; do not commit
+└── test_app.py
 ```
+
+The OAuth credentials, token, and database are created or added locally; they are not included in the repository.
 
 ## Requirements
 
@@ -72,8 +86,8 @@ SQLite is included with Python and does not require a separate installation.
 ### 1. Clone the repository
 
 ```powershell
-git clone https://github.com/SilverFalcon763/syllabus-calendar-integration
-cd syllabus-calendar-integration
+git clone https://github.com/mverhagen5795-tech/Syllabus-Calender.git
+cd Syllabus-Calender
 ```
 
 ### 2. Configure Google Cloud OAuth
@@ -83,6 +97,7 @@ The Google Calendar integration requires a Google Cloud OAuth application.
 #### If the existing project is being used
 
 The original project owner must provide the project’s `credentials.json` file to the new team through a secure channel. Do not commit this file to GitHub.
+Save `credentials.json` in the repository root, next to `app.py`.
 
 Because the application is published, new team members can authorize their own Google accounts when they connect Google Calendar.
 
@@ -102,6 +117,7 @@ Because the application is published, new team members can authorize their own G
 
 ```text
 http://127.0.0.1:5000/oauth2callback
+```
 
 ### 3. Install dependencies
 
@@ -128,7 +144,7 @@ http://127.0.0.1:5000
 
 ## Google Calendar authorization
 
-1. Open the frontend from ...\syllabus-calendar-integration\frontend\index.html.
+1. With Flask running, open http://127.0.0.1:5000/ in your browser.
 2. Click **Connect Google Calendar**.
 3. Sign in with a Google account.
 4. Approve the requested calendar permission.
