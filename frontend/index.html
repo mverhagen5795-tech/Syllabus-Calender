@@ -1,20 +1,76 @@
 <!doctype html>
-
 <html>
-  <head>
+<head>
     <title>syllabus-calendar-integration</title>
-  </head>
-  <body>
+</head>
+
+<body>
     <h1>Conversion Preview</h1>
-    <p><a href="http://127.0.0.1:5000/authorize">Connect Google Calendar</a></p>
+
+    <p>
+        <a href="http://127.0.0.1:5000/authorize">
+            Connect Google Calendar
+        </a>
+    </p>
+
     <p id="status"></p>
-    <form>
-      <input id="course" placeholder="Course" />
-      <input id="title" placeholder="Title" />
-      <input id="date" placeholder="Date" type="date" />
-      <button>Add Event +</button>
+
+    <form id="event-form">
+        <input
+            id="course"
+            placeholder="Course"
+            required
+        >
+
+        <input
+            id="title"
+            placeholder="Title"
+            required
+        >
+
+        <input
+            id="date"
+            type="date"
+            required
+        >
+
+        <button type="submit">
+            Add Event +
+        </button>
     </form>
+
     <ul id="event-list"></ul>
+
+    <section id="syllabus-scanner">
+        <h2>Scan Syllabus</h2>
+
+        <label for="scan-course">
+            Course:
+        </label>
+
+        <input
+            type="text"
+            id="scan-course"
+            placeholder="Example: CS 250"
+            required
+        >
+
+        <form id="scan-form">
+            <input
+                type="file"
+                id="syllabus-file"
+                accept=".pdf"
+                required
+            >
+
+            <button type="submit">
+                Scan Syllabus
+            </button>
+        </form>
+
+        <div id="scan-results"></div>
+    </section>
+
     <script src="script.js"></script>
-  </body>
+</body>
 </html>
