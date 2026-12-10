@@ -1,4 +1,6 @@
 # Import our Flask app so we can test it
+from io import BytesIO
+
 from src.exam_database import ExamDatabase
 from app import app
 from src.create_exam_timer import CreateExamTimer
@@ -118,3 +120,43 @@ def test_invalid_date_is_rejected():
     )
 
     assert response.status_code == 400
+
+
+def test_syllabus_scanner_normalizes_common_date_formats(monkeypatch):
+    class FakePage:
+        def extract_text(self):
+            return (
+                "Midterm Exam: October 20, 2026\n"
+                "Final Exam: 2026-12-15\n"
+                "Test 12/08/26\n"
+                "Invalid exam date: 13/40/2026\n"
+            )
+
+    class FakePdfReader:
+        def __init__(self, uploaded_file):
+            self.pages = [FakePage()]
+
+    monkeypatch.setattr("app.PdfReader", FakePdfReader)
+    client = app.test_client()
+
+    response = client.post(
+        "/scan-syllabus",
+        data={"syllabus": (BytesIO(b"%PDF-fake"), "syllabus.pdf")},
+        content_type="multipart/form-data",
+    )
+
+    assert response.status_code == 200
+    assert response.get_json()["possible_exams"] == [
+        {
+            "title": "Midterm Exam: October 20, 2026",
+            "date": "2026-10-20",
+        },
+        {
+            "title": "Final Exam: 2026-12-15",
+            "date": "2026-12-15",
+        },
+        {
+            "title": "Test 12/08/26",
+            "date": "2026-12-08",
+        },
+    ]
