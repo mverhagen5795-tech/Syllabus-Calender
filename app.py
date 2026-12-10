@@ -1,8 +1,10 @@
 import os
+import re
 
 from flask import Flask, request, jsonify, redirect, session, url_for
 from flask_cors import CORS
-from datetime import date as Date
+from datetime import date as Date,datetime
+from pypdf import PdfReader
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 from src.exam import Exam
@@ -155,6 +157,78 @@ def get_events():
         exam.to_dict()
         for exam in exams
     ])
+
+@app.route("/scan-syllabus", methods=["POST"])
+def scan_syllabus():
+    uploaded_file = request.files.get("syllabus")
+
+    if not uploaded_file:
+        return jsonify({
+            "error": "No syllabus file uploaded"
+        }), 400
+
+    if not uploaded_file.filename.lower().endswith(".pdf"):
+        return jsonify({
+            "error": "Please upload a PDF file"
+        }), 400
+
+    reader = PdfReader(uploaded_file)
+    text = ""
+
+    for page in reader.pages:
+        text += page.extract_text() or ""
+
+    date_pattern = (
+        r"\b(?:"
+        r"\d{1,2}[/-]\d{1,2}[/-]\d{2,4}"
+        r"|"
+        r"(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)"
+        r"[a-z]*\s+\d{1,2},?\s+\d{4}"
+        r")\b"
+    )
+
+    possible_exams = []
+
+    for line in text.splitlines():
+        if any(
+            keyword in line.lower()
+            for keyword in ["exam", "midterm", "final", "test"]
+        ):
+            matching_dates = re.findall(
+                date_pattern,
+                line,
+                re.IGNORECASE,
+            )
+
+            for date_text in matching_dates:
+                normalized_date = date_text
+
+                for date_format in (
+                    "%B %d, %Y",
+                    "%B %d %Y",
+                    "%b %d, %Y",
+                    "%b %d %Y",
+                    "%m/%d/%Y",
+                    "%m-%d-%Y",
+                ):
+                    try:
+                        normalized_date = datetime.strptime(
+                            date_text,
+                            date_format,
+                        ).strftime("%Y-%m-%d")
+                        break
+                    except ValueError:
+                        pass
+
+                possible_exams.append({
+                    "title": line.strip(),
+                    "date": normalized_date,
+                })
+
+    return jsonify({
+        "possible_exams": possible_exams
+    }), 200
+
 
 
 if __name__ == "__main__":
