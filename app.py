@@ -26,6 +26,34 @@ exam_database = ExamDatabase("events.db")
 google_calendar_service = GoogleCalendarService()
 
 
+def normalize_syllabus_date(date_text: str) -> str | None:
+    date_text = date_text.strip()
+
+    try:
+        return Date.fromisoformat(date_text).isoformat()
+    except ValueError:
+        pass
+
+    for date_format in (
+        "%B %d, %Y",
+        "%B %d %Y",
+        "%b %d, %Y",
+        "%b %d %Y",
+        "%m/%d/%Y",
+        "%m-%d-%Y",
+        "%m.%d.%Y",
+        "%m/%d/%y",
+        "%m-%d-%y",
+        "%m.%d.%y",
+    ):
+        try:
+            return datetime.strptime(date_text, date_format).strftime("%Y-%m-%d")
+        except ValueError:
+            pass
+
+    return None
+
+
 @app.route("/")
 def home():
     return app.send_static_file("index.html")
@@ -180,9 +208,13 @@ def scan_syllabus():
 
     date_pattern = (
         r"\b(?:"
-        r"\d{1,2}[/-]\d{1,2}[/-]\d{2,4}"
+        r"\d{4}-\d{1,2}-\d{1,2}"
         r"|"
-        r"(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)"
+        r"\d{1,2}[./-]\d{1,2}[./-]\d{2,4}"
+        r"|"
+        r"(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|"
+        r"May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|"
+        r"Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)"
         r"[a-z]*\s+\d{1,2},?\s+\d{4}"
         r")\b"
     )
@@ -201,24 +233,9 @@ def scan_syllabus():
             )
 
             for date_text in matching_dates:
-                normalized_date = date_text
-
-                for date_format in (
-                    "%B %d, %Y",
-                    "%B %d %Y",
-                    "%b %d, %Y",
-                    "%b %d %Y",
-                    "%m/%d/%Y",
-                    "%m-%d-%Y",
-                ):
-                    try:
-                        normalized_date = datetime.strptime(
-                            date_text,
-                            date_format,
-                        ).strftime("%Y-%m-%d")
-                        break
-                    except ValueError:
-                        pass
+                normalized_date = normalize_syllabus_date(date_text)
+                if normalized_date is None:
+                    continue
 
                 possible_exams.append({
                     "title": line.strip(),
