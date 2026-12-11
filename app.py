@@ -1,14 +1,15 @@
 import os
-from urllib import response
+import re
 
 from flask import Flask, request, jsonify, redirect, session, url_for
 from flask_cors import CORS
+from datetime import date as Date,datetime
+from pypdf import PdfReader
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 from src.exam import Exam
 from src.exam_database import ExamDatabase
 from src.google_calendar_service import GoogleCalendarService
-from werkzeug.middleware.proxy_fix import ProxyFix
-from datetime import date as Date
 
 
 app = Flask(__name__, static_folder="frontend", static_url_path="")
@@ -23,6 +24,34 @@ CORS(app)
 
 exam_database = ExamDatabase("events.db")
 google_calendar_service = GoogleCalendarService()
+
+
+def normalize_syllabus_date(date_text: str) -> str | None:
+    date_text = date_text.strip()
+
+    try:
+        return Date.fromisoformat(date_text).isoformat()
+    except ValueError:
+        pass
+
+    for date_format in (
+        "%B %d, %Y",
+        "%B %d %Y",
+        "%b %d, %Y",
+        "%b %d %Y",
+        "%m/%d/%Y",
+        "%m-%d-%Y",
+        "%m.%d.%Y",
+        "%m/%d/%y",
+        "%m-%d-%y",
+        "%m.%d.%y",
+    ):
+        try:
+            return datetime.strptime(date_text, date_format).strftime("%Y-%m-%d")
+        except ValueError:
+            pass
+
+    return None
 
 
 @app.route("/")
@@ -96,10 +125,10 @@ def add_event():
     )
 
     if any(
-    not isinstance(data.get(field), str)
-    or not data[field].strip()
-    for field in required_fields
-        ):
+        not isinstance(data.get(field), str)
+        or not data[field].strip()
+        for field in required_fields
+    ):
         return jsonify({
             "error": "course, title, and date are required"
         }), 400
@@ -118,6 +147,11 @@ def add_event():
         date=data["date"],
     )
 
+    if exam_database.exam_exists(exam.course, exam.title, exam.date):
+        return jsonify({
+            "error": "This exam already exists"
+        }), 409
+
     exam_database.save_exam(exam)
 
     calendar_added = google_calendar_service.add_exam(exam)
@@ -127,14 +161,18 @@ def add_event():
 
     if not calendar_added:
         response["calendar_error"] = (
-        google_calendar_service.last_error
-        or "Unable to add the exam to Google Calendar."
+            getattr(google_calendar_service, "last_error", None)
+            or "Unable to add the exam to Google Calendar."
+        )
+
+    event_link = getattr(
+        google_calendar_service,
+        "last_event_link",
+        None
     )
 
-    if google_calendar_service.last_event_link:
-        response["calendar_link"] = (
-            google_calendar_service.last_event_link
-        )
+    if calendar_added and event_link:
+        response["calendar_link"] = event_link
 
     return jsonify(response), 201
 
@@ -147,6 +185,67 @@ def get_events():
         exam.to_dict()
         for exam in exams
     ])
+
+@app.route("/scan-syllabus", methods=["POST"])
+def scan_syllabus():
+    uploaded_file = request.files.get("syllabus")
+
+    if not uploaded_file:
+        return jsonify({
+            "error": "No syllabus file uploaded"
+        }), 400
+
+    if not uploaded_file.filename.lower().endswith(".pdf"):
+        return jsonify({
+            "error": "Please upload a PDF file"
+        }), 400
+
+    reader = PdfReader(uploaded_file)
+    text = ""
+
+    for page in reader.pages:
+        text += page.extract_text() or ""
+
+    date_pattern = (
+        r"\b(?:"
+        r"\d{4}-\d{1,2}-\d{1,2}"
+        r"|"
+        r"\d{1,2}[./-]\d{1,2}[./-]\d{2,4}"
+        r"|"
+        r"(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|"
+        r"May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|"
+        r"Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)"
+        r"[a-z]*\s+\d{1,2},?\s+\d{4}"
+        r")\b"
+    )
+
+    possible_exams = []
+
+    for line in text.splitlines():
+        if any(
+            keyword in line.lower()
+            for keyword in ["exam", "midterm", "final", "test"]
+        ):
+            matching_dates = re.findall(
+                date_pattern,
+                line,
+                re.IGNORECASE,
+            )
+
+            for date_text in matching_dates:
+                normalized_date = normalize_syllabus_date(date_text)
+                if normalized_date is None:
+                    continue
+
+                possible_exams.append({
+                    "title": line.strip(),
+                    "date": normalized_date,
+                })
+
+    return jsonify({
+        "possible_exams": possible_exams
+    }), 200
+
 
 
 if __name__ == "__main__":
